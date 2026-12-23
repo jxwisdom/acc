@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>100位人物身材数据排序</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; margin: 20px; background-color: #f5f5f5; }
+        h1 { text-align: center; color: #333; }
+        .controls { text-align: center; margin-bottom: 20px; }
+        .controls button { padding: 8px 16px; margin: 0 5px; border: 1px solid #ddd; background-color: #fff; border-radius: 4px; cursor: pointer; font-size: 14px; }
+        .controls button:hover { background-color: #e9e9e9; }
+        .controls button.active { background-color: #007bff; color: #fff; border-color: #007bff; }
+        table { width: 100%; border-collapse: collapse; background-color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #eee; font-size: 14px; }
+        th { background-color: #f8f9fa; cursor: pointer; user-select: none; position: sticky; top: 0; }
+        th:hover { background-color: #e9ecef; }
+        tr:hover { background-color: #f8f9fa; }
+        .cup { font-weight: bold; }
+        .cup-A, .cup-B, .cup-C, .cup-D, .cup-E, .cup-F, .cup-G, .cup-H, .cup-I, .cup-J, .cup-K, .cup-L, .cup-M, .cup-R { }
+        .cup-A { color: #6c757d; }
+        .cup-B { color: #5a626a; }
+        .cup-C { color: #28a745; }
+        .cup-D { color: #17a2b8; }
+        .cup-E { color: #007bff; }
+        .cup-F { color: #6610f2; }
+        .cup-G { color: #e83e8c; }
+        .cup-H { color: #fd7e14; }
+        .cup-I { color: #dc3545; }
+        .cup-J { color: #c82333; }
+        .cup-K { color: #a71d2a; }
+        .cup-L { color: #6f42c1; }
+        .cup-M { color: #e83e8c; }
+        .cup-R { color: #000; }
+        .rank { font-weight: bold; color: #999; }
+        .footnote { margin-top: 20px; font-size: 12px; color: #999; text-align: center; }
+    </style>
+</head>
+<body>
+    <h1>100位人物身材数据</h1>
+    <div class="controls">
+        <button onclick="sortTable('cup', false)" class="active">按罩杯排序</button>
+        <button onclick="sortTable('bust', true)">按胸围排序</button>
+        <button onclick="sortTable('waist', true)">按腰围排序</button>
+        <button onclick="sortTable('hip', true)">按臀围排序</button>
+    </div>
+    <table id="dataTable">
+        <thead>
+            <tr>
+                <th onclick="sortTable('rank', true)">#</th>
+                <th onclick="sortTable('name', true)">姓名</th>
+                <th onclick="sortTable('cup', false)">罩杯</th>
+                <th onclick="sortTable('bust', true)">胸围(cm)</th>
+                <th onclick="sortTable('waist', true)">腰围(cm)</th>
+                <th onclick="sortTable('hip', true)">臀围(cm)</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+    <p class="footnote">数据来源：各人物官方资料及公开信息。部分数据可能存在多个版本，此处优先采用较新或官方来源。</p>
+
+    <script>
+        const rawData = [
+            { name: "河北彩花", cup: "E", bust: 87, waist: 57, hip: 86 },
+            { name: "美园和花", cup: "G", bust: 100, waist: 60, hip: 91 },
+            { name: "金松季步", cup: "F", bust: 87, waist: 58, hip: 86 },
+            { name: "田野夏", cup: "L", bust: 110, waist: 56, hip: 89 },
+            { name: "森沢かな", cup: "F", bust: 86, waist: 59, hip: 86 },
+            { name: "波多野结衣", cup: "I", bust: 93, waist: 59, hip: 103 },
+            { name: "石川澪", cup: "B", bust: 78, waist: 56, hip: 85 },
+            { name: "沙月恵奈", cup: "E", bust: 85, waist: 58, hip: 86 },
+            { name: "弥生みづき", cup: "F", bust: 89, waist: 60, hip: 94 },
+            { name: "松本いちか", cup: "A", bust: 68, waist: 58, hip: 86 },
+            { name: "宫本すみれ", cup: "D", bust: 82, waist: 59, hip: 88 },
+            { name: "未広純", cup: "D", bust: 82, waist: 60, hip: 90 },
+            { name: "楪カレン", cup: "H", bust: 96, waist: 58, hip: 85 },
+            { name: "森日向子", cup: "E", bust: 85, waist: 56, hip: 88 },
+            { name: "橘メアリー", cup: "G", bust: 99, waist: 63, hip: 94 },
+            { name: "姫咲はな", cup: "I", bust: 100, waist: 62, hip: 94 },
+            { name: "新井リマ", cup: "F", bust: 88, waist: 56, hip: 84 },
+            { name: "大槻ひびき", cup: "F", bust: 87, waist: 57, hip: 88 },
+            { name: "清原みゆう", cup: "H", bust: 95, waist: 58, hip: 87 },
+            { name: "乙アリス", cup: "H", bust: 90, waist: 60, hip: 99 },
+            { name: "柏木こなつ", cup: "F", bust: 86, waist: 59, hip: 88 },
+            { name: "天馬ゆい", cup: "D", bust: 85, waist: 61, hip: 87 },
+            { name: "皆月ひかる", cup: "B", bust: 83, waist: 55, hip: 85 },
+            { name: "本郷愛", cup: "F", bust: 85, waist: 53, hip: 85 },
+            { name: "小湊よつ葉", cup: "C", bust: 83, waist: 59, hip: 80 },
+            { name: "天月あず", cup: "F", bust: 90, waist: 62, hip: 86 },
+            { name: "滝野こころ", cup: "E", bust: 88, waist: 60, hip: 86 },
+            { name: "川越にこ", cup: "D", bust: 85, waist: 55, hip: 80 },
+            { name: "末歩なな", cup: "D", bust: 86, waist: 56, hip: 85 },
+            { name: "希島あいり", cup: "C", bust: 85, waist: 58, hip: 87 },
+            { name: "木下ひまり", cup: "D", bust: 88, waist: 57, hip: 88 },
+            { name: "凪ひかる", cup: "K", bust: 105, waist: 59, hip: 88 },
+            { name: "月野江すい", cup: "E", bust: 85, waist: 55, hip: 83 },
+            { name: "八木奈々", cup: "F", bust: 82, waist: 56, hip: 86 },
+            { name: "AIIKA", cup: "F", bust: 86, waist: 60, hip: 84 },
+            { name: "都月るいさ", cup: "E", bust: 89, waist: 56, hip: 86 },
+            { name: "葵いぶき", cup: "G", bust: 86, waist: 58, hip: 88 },
+            { name: "石原希望", cup: "F", bust: 90, waist: 58, hip: 90 },
+            { name: "五条恋", cup: "J", bust: 105, waist: 59, hip: 80 },
+            { name: "明里つむぎ", cup: "B", bust: 80, waist: 58, hip: 83 },
+            { name: "三田真鈴", cup: "F", bust: 77, waist: 55, hip: 89 },
+            { name: "楓ふうあ", cup: "F", bust: 93, waist: 59, hip: 88 },
+            { name: "長浜みつり", cup: "G", bust: 90, waist: 58, hip: 90 },
+            { name: "七ツ森りり", cup: "F", bust: 89, waist: 62, hip: 90 },
+            { name: "五日市芽依", cup: "G", bust: 88, waist: 56, hip: 87 },
+            { name: "宮木華", cup: "H", bust: 98, waist: 60, hip: 95 },
+            { name: "神楽ももか", cup: "K", bust: 108, waist: 59, hip: 93 },
+            { name: "村上悠華", cup: "F", bust: 85, waist: 59, hip: 88 },
+            { name: "白上咲花", cup: "C", bust: 83, waist: 57, hip: 89 },
+            { name: "新村あかり", cup: "G", bust: 86, waist: 58, hip: 88 },
+            { name: "美咲かんな", cup: "E", bust: 85, waist: 65, hip: 93 },
+            { name: "小那海あや", cup: "E", bust: 82, waist: 56, hip: 90 },
+            { name: "miru", cup: "E", bust: 82, waist: 54, hip: 84 },
+            { name: "奥田咲", cup: "H", bust: 92, waist: 55, hip: 80 },
+            { name: "児玉七海", cup: "F", bust: 92, waist: 58, hip: 88 },
+            { name: "伊藤舞雪", cup: "F", bust: 88, waist: 54, hip: 89 },
+            { name: "響乃うた", cup: "D", bust: 80, waist: 58, hip: 85 },
+            { name: "渚あいり", cup: "D", bust: 89, waist: 58, hip: 92 },
+            { name: "望月つぼみ", cup: "E", bust: 82, waist: 54, hip: 80 },
+            { name: "小野六花", cup: "F", bust: 81, waist: 58, hip: 82 },
+            { name: "本庄鈴", cup: "C", bust: 85, waist: 59, hip: 88 },
+            { name: "JULIA", cup: "J", bust: 101, waist: 55, hip: 84 },
+            { name: "岬あずさ", cup: "F", bust: 87, waist: 60, hip: 87 },
+            { name: "月野かすみ", cup: "H", bust: 96, waist: 57, hip: 84 },
+            { name: "望月あやか", cup: "F", bust: 90, waist: 60, hip: 88 },
+            { name: "早坂ひめ", cup: "G", bust: 88, waist: 57, hip: 87 },
+            { name: "小坂七香", cup: "F", bust: 88, waist: 58, hip: 89 },
+            { name: "新ありな", cup: "C", bust: 84, waist: 58, hip: 84 },
+            { name: "榊原萌", cup: "E", bust: 86, waist: 55, hip: 83 },
+            { name: "明日葉みつは", cup: "F", bust: 87, waist: 58, hip: 88 },
+            { name: "藤かんな", cup: "E", bust: 84, waist: 55, hip: 86 },
+            { name: "桜空もも", cup: "G", bust: 90, waist: 55, hip: 86 },
+            { name: "仲村みう", cup: "C", bust: 83, waist: 54, hip: 83 },
+            { name: "木下凛々子", cup: "E", bust: 90, waist: 63, hip: 89 },
+            { name: "吉根ゆりあ", cup: "M", bust: 111, waist: 61, hip: 95 },
+            { name: "七瀬アリス", cup: "F", bust: 88, waist: 58, hip: 86 },
+            { name: "静河", cup: "D", bust: 85, waist: 56, hip: 83 },
+            { name: "神宮寺ナオ", cup: "E", bust: 86, waist: 61, hip: 88 },
+            { name: "胡桃さくら", cup: "F", bust: 89, waist: 57, hip: 85 },
+            { name: "愛弓りょう", cup: "G", bust: 90, waist: 58, hip: 85 },
+            { name: "紗倉まな", cup: "F", bust: 89, waist: 58, hip: 89 },
+            { name: "橘メアリー", cup: "G", bust: 99, waist: 63, hip: 94 },
+            { name: "黒島玲衣", cup: "F", bust: 85, waist: 60, hip: 86 },
+            { name: "白峰ミウ", cup: "F", bust: 90, waist: 60, hip: 94 },
+            { name: "日向なつ", cup: "E", bust: 83, waist: 55, hip: 88 },
+            { name: "北野未奈", cup: "G", bust: 95, waist: 58, hip: 90 },
+            { name: "Himari", cup: "R", bust: 128, waist: 63, hip: 108 },
+            { name: "小宵こなん", cup: "H", bust: 100, waist: 59, hip: 92 },
+            { name: "鷲尾めい", cup: "L", bust: 104, waist: 59, hip: 89 },
+            { name: "神木麗", cup: "H", bust: 95, waist: 60, hip: 85 },
+            { name: "MINAMO", cup: "F", bust: 88, waist: 54, hip: 88 },
+            { name: "清恋生", cup: "F", bust: 85, waist: 59, hip: 88 },
+            { name: "山岸あや花", cup: "C", bust: 82, waist: 59, hip: 86 },
+            { name: "楓カレン", cup: "D", bust: 82, waist: 59, hip: 81 },
+            { name: "古川ほのか", cup: "C", bust: 83, waist: 58, hip: 84 },
+            { name: "葵つかさ", cup: "E", bust: 88, waist: 58, hip: 86 },
+            { name: "七沢みあ", cup: "C", bust: 79, waist: 54, hip: 80 },
+            { name: "小花のん", cup: "F", bust: 86, waist: 60, hip: 88 },
+            { name: "水端あさみ", cup: "D", bust: 85, waist: 58, hip: 88 },
+            { name: "設楽ゆうひ", cup: "F", bust: 88, waist: 59, hip: 84 }
+        ];
+
+        const cupOrder = { "A": 1, "B": 2, "C": 3, "D": 4, "E": 5, "F": 6, "G": 7, "H": 8, "I": 9, "J": 10, "K": 11, "L": 12, "M": 13, "R": 14 };
+
+        let currentSort = { column: 'cup', asc: false };
+
+        function renderTable(data) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            data.forEach((item, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="rank">${index + 1}</td>
+                    <td>${item.name}</td>
+                    <td class="cup cup-${item.cup}">${item.cup}</td>
+                    <td>${item.bust}</td>
+                    <td>${item.waist}</td>
+                    <td>${item.hip}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function sortTable(column, asc) {
+            currentSort = { column, asc };
+            const sortedData = [...rawData].sort((a, b) => {
+                let valA = a[column];
+                let valB = b[column];
+                if (column === 'cup') {
+                    valA = cupOrder[valA] || 99;
+                    valB = cupOrder[valB] || 99;
+                }
+                if (typeof valA === 'string') {
+                    return asc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+                }
+                return asc ? valA - valB : valB - valA;
+            });
+            renderTable(sortedData);
+            updateButtons(column, asc);
+        }
+
+        function updateButtons(column, asc) {
+            document.querySelectorAll('.controls button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            const activeBtn = Array.from(document.querySelectorAll('.controls button')).find(btn => {
+                return btn.textContent.includes(
+                    column === 'cup' ? '罩杯' :
+                    column === 'bust' ? '胸围' :
+                    column === 'waist' ? '腰围' : '臀围'
+                );
+            });
+            if (activeBtn) activeBtn.classList.add('active');
+        }
+
+        // 初始渲染
+        renderTable(rawData);
+    </script>
+</body>
+</html>
